@@ -109,52 +109,6 @@ export async function restoreTx(db: SQLiteDatabase, t: Tx, items: TxItem[] = [])
   });
 }
 
-// ---- 통장
-export async function saveAccount(db: SQLiteDatabase, a: Partial<Account> & Pick<Account, 'name' | 'kind'>): Promise<string> {
-  const id = a.id ?? uid();
-  const exists = a.id ? await db.getFirstAsync('SELECT 1 FROM accounts WHERE id=?', a.id) : null;
-  if (exists) {
-    await db.runAsync('UPDATE accounts SET name=?,kind=?,initial_balance=? WHERE id=?', a.name, a.kind, a.initial_balance ?? 0, id);
-  } else {
-    const max = await db.getFirstAsync<{ m: number | null }>('SELECT MAX(sort) AS m FROM accounts');
-    await db.runAsync('INSERT INTO accounts(id,name,kind,initial_balance,is_default,archived,sort,created_at) VALUES(?,?,?,?,0,0,?,?)',
-      id, a.name, a.kind, a.initial_balance ?? 0, (max?.m ?? 0) + 1, nowIso());
-  }
-  return id;
-}
-
-/** 기본 통장은 항상 정확히 하나. 보관된 통장은 기본이 될 수 없다 */
-export async function setDefaultAccount(db: SQLiteDatabase, id: string): Promise<void> {
-  await db.withExclusiveTransactionAsync(async (tx) => {
-    await tx.runAsync('UPDATE accounts SET is_default=0');
-    await tx.runAsync('UPDATE accounts SET is_default=1, archived=0 WHERE id=?', id);
-  });
-}
-
-export async function archiveAccount(db: SQLiteDatabase, id: string, archived: boolean): Promise<void> {
-  await db.withExclusiveTransactionAsync(async (tx) => {
-    await tx.runAsync('UPDATE accounts SET archived=? WHERE id=?', archived ? 1 : 0, id);
-    if (archived) {
-      const def = await tx.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM accounts WHERE is_default=1 AND archived=0');
-      if (!def?.n) {
-        const other = await tx.getFirstAsync<{ id: string }>('SELECT id FROM accounts WHERE archived=0 ORDER BY sort LIMIT 1');
-        await tx.runAsync('UPDATE accounts SET is_default=0');
-        if (other) await tx.runAsync('UPDATE accounts SET is_default=1 WHERE id=?', other.id);
-      }
-    }
-  });
-}
-
-/** 거래가 없는 통장만 삭제 가능 (있으면 보관 처리) */
-export async function deleteAccount(db: SQLiteDatabase, id: string): Promise<'deleted' | 'in_use'> {
-  const used = await db.getFirstAsync('SELECT 1 FROM transactions WHERE account_id=? OR to_account_id=? LIMIT 1', id, id);
-  const used2 = await db.getFirstAsync('SELECT 1 FROM recurring WHERE account_id=? OR to_account_id=? LIMIT 1', id, id);
-  if (used || used2) return 'in_use';
-  await db.runAsync('DELETE FROM account_rules WHERE account_id=?', id);
-  await db.runAsync('DELETE FROM accounts WHERE id=?', id);
-  return 'deleted';
-}
-
 // ---- 카테고리
 export async function saveCategory(db: SQLiteDatabase, c: Partial<Category> & Pick<Category, 'name' | 'type'>): Promise<string> {
   const id = c.id ?? `cat_u_${uid()}`;

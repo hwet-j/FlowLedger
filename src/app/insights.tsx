@@ -21,7 +21,7 @@ const KINDS: PeriodKind[] = ['month', 'lastMonth', '3m', 'year'];
 export default function InsightsScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { txs, categories, accounts, catById, itemsByTx } = useLedger();
+  const { txs, categories, catById, itemsByTx } = useLedger();
   const { aliases, merge } = useAliases();
   const [kind, setKind] = useState<PeriodKind>('month');
   const [query, setQuery] = useState('');
@@ -38,7 +38,6 @@ export default function InsightsScreen() {
     return q ? ins.merchants.filter((m) => m.name.replace(/\s+/g, '').toLowerCase().includes(q)) : ins.merchants;
   }, [ins.merchants, query]);
   const shown = all || query ? filtered : filtered.slice(0, 10);
-  const accName = (id: string) => accounts.find((a) => a.id === id)?.name ?? '?';
   const colorOf = (id: string) => catStyle(catById.get(id), catById).color;
   const max = ins.merchants[0]?.total || 1;
   const endMonth = monthKey(new Date());
@@ -215,20 +214,6 @@ export default function InsightsScreen() {
               </Pressable>
             ))}
           </Card>
-
-          {ins.accounts.length > 1 && (
-            <>
-              <SectionTitle title="통장별 지출" />
-              <Card style={{ gap: 10 }}>
-                {ins.accounts.map((a) => (
-                  <View key={a.account_id} style={{ gap: 4 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: t.text, fontWeight: '600' }}>{accName(a.account_id)}</Text><Text style={{ color: t.sub, fontWeight: '600' }}>{fmtWon(a.total)} · {a.pct.toFixed(0)}%</Text></View>
-                    <Bar pct={a.pct} color={t.primary} height={6} />
-                  </View>
-                ))}
-              </Card>
-            </>
-          )}
         </>
       )}
 

@@ -213,15 +213,6 @@ export function fixedVariable(txs: Tx[], r: Range, subs: Subscription[]): { fixe
 export const biggestExpenses = (txs: Tx[], r: Range, n = 5) =>
   [...expensesIn(txs, r)].sort((a, b) => b.amount - a.amount).slice(0, n);
 
-/** 통장별 지출 */
-export function accountExpense(txs: Tx[], r: Range): { account_id: string; total: number; count: number; pct: number }[] {
-  const list = expensesIn(txs, r);
-  const total = sum(list);
-  const m = new Map<string, { account_id: string; total: number; count: number; pct: number }>();
-  for (const t of list) { const e = m.get(t.account_id) ?? { account_id: t.account_id, total: 0, count: 0, pct: 0 }; e.total += t.amount; e.count++; m.set(t.account_id, e); }
-  return [...m.values()].map((e) => ({ ...e, pct: total ? (e.total / total) * 100 : 0 })).sort((a, b) => b.total - a.total);
-}
-
 /** 가맹점 하나의 월별 지출 추이 (오래된 달부터 n개월) */
 export function merchantMonthly(txs: Tx[], key: string, endMonth: string, n = 6, aliases?: AliasMap): { month: string; total: number; count: number }[] {
   const [ey, em] = endMonth.split('-').map(Number);
@@ -240,7 +231,7 @@ export interface Insights {
   total: number; prevTotal: number; changePct: number | null; days: number; dailyAvg: number; count: number;
   merchants: MerchantStat[]; categories: CategoryStat[]; frequent: MerchantStat[]; leaks: Leak[]; subscriptions: Subscription[];
   weekday: Pattern[]; hour: Pattern[]; monthPart: Pattern[]; fixed: ReturnType<typeof fixedVariable>; biggest: Tx[];
-  accounts: ReturnType<typeof accountExpense>; lines: string[];
+  lines: string[];
 }
 
 const won = (n: number) => `${Math.round(n).toLocaleString('ko-KR')}원`;
@@ -276,7 +267,7 @@ export function computeInsights(txs: Tx[], cats: Category[], itemsByTx: Map<stri
     total, prevTotal, changePct: pctChange(total, prevTotal), days, dailyAvg: Math.round(total / Math.max(days, 1)), count: list.length,
     merchants, categories: categoryRanking(txs, cats, itemsByTx, r, prev), frequent: frequentPlaces(merchants), leaks: smallLeaks(txs, r, aliases), subscriptions,
     weekday: weekdayPattern(txs, r), hour: hourPattern(txs, r), monthPart: monthPartPattern(txs, r), fixed: fixedVariable(txs, r, subscriptions),
-    biggest: biggestExpenses(txs, r), accounts: accountExpense(txs, r),
+    biggest: biggestExpenses(txs, r),
   };
   return { ...base, lines: insightLines(base, label) };
 }

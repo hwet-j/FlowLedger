@@ -1,7 +1,7 @@
-import type { Account, Category, Tx, TxItem } from './types';
+import type { Category, Tx, TxItem } from './types';
 import { TYPE_LABEL } from './types';
 
-const HEADER = ['날짜', '시간', '유형', '금액', '통장', '입금통장', '대분류', '소분류', '가맹점', '메모', '태그', '출처'];
+const HEADER = ['날짜', '시간', '유형', '금액', '대분류', '소분류', '가맹점', '메모', '태그', '출처'];
 const SRC = { app: '앱', assistant: '비서', recurring: '고정거래' } as const;
 
 /** 엑셀 수식 주입 방지: = + - @ 로 시작하는 텍스트는 앞에 ' 를 붙인다 */
@@ -13,8 +13,7 @@ const cell = (v: string | number | null | undefined) => {
 };
 
 /** UTF-8 BOM 포함 CSV (엑셀에서 한글이 깨지지 않게). 날짜 오름차순 */
-export function toCsv(txs: Tx[], accounts: Account[], cats: Category[]): string {
-  const acc = new Map(accounts.map((a) => [a.id, a.name]));
+export function toCsv(txs: Tx[], cats: Category[]): string {
   const cat = new Map(cats.map((c) => [c.id, c]));
   const rows = [...txs]
     .sort((a, b) => (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? '')))
@@ -22,7 +21,7 @@ export function toCsv(txs: Tx[], accounts: Account[], cats: Category[]): string 
       const c = t.category_id ? cat.get(t.category_id) : undefined;
       const parent = c?.parent_id ? cat.get(c.parent_id) : undefined;
       return [
-        t.date, t.time, TYPE_LABEL[t.type], t.amount, acc.get(t.account_id), t.to_account_id ? acc.get(t.to_account_id) : '',
+        t.date, t.time, TYPE_LABEL[t.type], t.amount,
         parent ? parent.name : c?.name, parent ? c?.name : '', t.merchant, t.memo, t.tags, SRC[t.source],
       ].map(cell).join(',');
     });

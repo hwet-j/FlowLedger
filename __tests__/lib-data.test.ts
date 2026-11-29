@@ -46,11 +46,11 @@ describe('CSV', () => {
     tx({ date: '2026-11-01', type: 'income', amount: 100, category_id: 'cat_salary', merchant: '=SUM(A1)', source: 'assistant' }),
     tx({ date: '2026-11-03', type: 'transfer', amount: 5, category_id: null, to_account_id: 'acc_cash' }),
   ];
-  const csv = toCsv(rows, accs(), cats);
+  const csv = toCsv(rows, cats);
   test('BOM·헤더·CRLF, 날짜 오름차순', () => {
     expect(csv.charCodeAt(0)).toBe(0xfeff);
     const lines = csv.slice(1).split('\r\n');
-    expect(lines[0]).toBe('날짜,시간,유형,금액,통장,입금통장,대분류,소분류,가맹점,메모,태그,출처');
+    expect(lines[0]).toBe('날짜,시간,유형,금액,대분류,소분류,가맹점,메모,태그,출처');
     expect(lines[1].startsWith('2026-11-01,')).toBe(true);
     expect(lines.at(-1)).toBe('');
   });
@@ -58,11 +58,12 @@ describe('CSV', () => {
     expect(csv).toContain('"김밥, ""천국"""');
     expect(csv).toContain('"줄바꿈\n있음"');
   });
-  test('수식 주입 방지, 대/소분류 분리, 이체', () => {
+  test('수식 주입 방지, 대/소분류 분리, 이체, 통장 열 없음', () => {
     expect(csv).toContain("'=SUM(A1)");
     expect(csv).toContain('식비,외식');
-    expect(csv).toContain('수입,100,주 통장,,급여,,');
-    expect(csv).toContain('이체,5,주 통장,현금');
+    expect(csv).toContain('수입,100,급여,,');
+    expect(csv).toContain('이체,5,');
+    expect(csv).not.toContain('통장');
     expect(csv).toContain(',비서');
   });
 });

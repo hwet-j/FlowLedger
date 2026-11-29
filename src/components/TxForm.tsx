@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Haptics from 'expo-haptics';
+import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -187,11 +188,21 @@ export function TxForm({ edit, init }: { edit?: Tx; init?: FormInit }) {
       if (!perm.granted) return Alert.alert('카메라 권한이 필요해요', '휴대폰 설정에서 카메라 권한을 허용해 주세요.');
       const r = from === 'camera' ? await ImagePicker.launchCameraAsync({ quality: 0.7 }) : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
       if (r.canceled || !r.assets?.[0]) return;
+      // 큰 사진은 가로 1600px·JPEG 70% 로 줄여서 저장한다 (저장 공간과 백업 크기를 줄임)
+      const a0 = r.assets[0];
+      let src = a0.uri;
+      let tmp: string | null = null;
+      if (a0.width > 1600) {
+        const m = await manipulateAsync(a0.uri, [{ resize: { width: 1600 } }], { compress: 0.7, format: SaveFormat.JPEG });
+        src = m.uri;
+        tmp = m.uri;
+      }
       // 선택기가 주는 임시 파일은 사라질 수 있어 앱 문서 폴더로 복사해 둔다
       const dir = new Directory(Paths.document, 'receipts');
       dir.create({ idempotent: true, intermediates: true });
       const dest = new File(dir, `${uid()}.jpg`);
-      new File(r.assets[0].uri).copy(dest);
+      new File(src).copy(dest);
+      if (tmp) { try { new File(tmp).delete(); } catch { /* 임시 파일 */ } }
       if (receipt) { try { new File(receipt).delete(); } catch { /* 이미 없으면 무시 */ } }
       setReceipt(dest.uri);
     } catch (e) {

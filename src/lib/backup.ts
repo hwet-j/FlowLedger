@@ -1,4 +1,5 @@
 import { isHm, isYmd } from './dates';
+import { validateReceipts, type ReceiptMap } from './receipts';
 import { validateItems } from './items';
 import type { Account, AccountRule, Budget, Category, Goal, Recurring, Template, Tx, TxItem } from './types';
 
@@ -21,6 +22,8 @@ export interface BackupData {
   merchant_aliases?: { alias_key: string; canonical: string }[];
   /** 가져오기에서 학습한 가맹점 → 분류 */
   merchant_categories?: { merchant_key: string; category_id: string }[];
+  /** 영수증 사진: 거래 id → base64 JPEG (사진 포함 백업에만 있음) */
+  receipts?: ReceiptMap;
 }
 
 export const makeBackup = (d: Omit<BackupData, 'v' | 'app' | 'exported_at'>, now: Date = new Date()): string =>
@@ -97,6 +100,8 @@ export function validateBackup(raw: unknown): { ok: true; data: BackupData } | {
   (d.rules as AccountRule[]).forEach((r) => {
     if (!r.keyword || !accIds.has(r.account_id)) errors.push(`자동 지정 규칙 "${r.keyword ?? r.id}" 값이 올바르지 않아요`);
   });
+  const rc = validateReceipts(d.receipts, new Set(txById.keys()));
+  if (!rc.ok) errors.push(rc.error);
   return errors.length ? { ok: false, errors: errors.slice(0, 12) } : { ok: true, data: d as BackupData };
 }
 

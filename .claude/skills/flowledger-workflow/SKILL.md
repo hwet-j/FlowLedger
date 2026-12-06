@@ -5,7 +5,7 @@ description: flowledger 앱(Expo, hwet-j 개인 앱 모음 중 하나)을 수정
 
 # flowledger 작업 규칙
 - Expo SDK 58 / TypeScript. 로컬 저장은 expo-sqlite, 외부 앱 연동은 `modules/` 의 provider 모듈. 구조는 `README.md`·`docs/` 를 먼저 읽는다.
-- 확인: `npm test`, `npm run typecheck`, `npm run lint (CI 에 에뮬레이터 테스트도 있음). 변경한 동작에는 `__tests__`/`tests` 에 테스트를 추가한다.
+- 확인: `npm test`, `npm run typecheck`, `npm run lint` (CI 에 에뮬레이터 테스트도 있음). 변경한 동작에는 `__tests__`/`tests` 에 테스트를 추가한다.
 - APK 는 `.github/workflows/build-apk.yml` 로 빌드된다. 머지 후 main 빌드를 확인하고, 비서 앱 `all-apps.yml` 로 전체 빌드를 다시 돌린다.
 - 비서 앱(com.hwetj.assistant)과 데이터를 주고받는 경우 개인정보(연락처·계좌·메모)를 응답에 넣지 않고, 쓰기는 사용자가 확인하는 폼을 기본으로 한다.
 

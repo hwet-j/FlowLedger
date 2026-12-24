@@ -7,6 +7,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { catStyle, TxRow } from '../../components/TxRow';
 import { TopSpend } from '../../components/TopSpend';
 import { Bar, Card, Chip, Empty, SectionTitle } from '../../components/ui';
+import { getDb } from '../../db';
+import { kvGet } from '../../db/repo';
+import { backupDue } from '../../lib/backupDue';
 import { capture } from '../../lib/capture';
 import { monthKey, todayStr } from '../../lib/dates';
 import { fmtNum, fmtWon } from '../../lib/money';
@@ -21,6 +24,8 @@ export default function Home() {
   const { ready, error, recovered, dismissRecovered, categories, txs, budgets, balances, catById, recurringCreated, dismissRecurring, rentCreated, dismissRent, templates, goals, quickRecord, itemsByTx } = useLedger();
   const [captured, setCaptured] = useState(0);
   useFocusEffect(useCallback(() => { capture?.getPending().then((l) => setCaptured(l.length)).catch(() => {}); }, []));
+  const [lastBackup, setLastBackup] = useState<string | null | undefined>(undefined);
+  useFocusEffect(useCallback(() => { getDb().then((db) => kvGet(db, 'last_backup')).then(setLastBackup).catch(() => {}); }, []));
   const month = monthKey(new Date());
   const today = todayStr();
   const stats = useMemo(() => monthStats(txs, categories, month, itemsByTx), [txs, categories, month, itemsByTx]);
@@ -40,6 +45,14 @@ export default function Home() {
           <Text style={{ color: t.sub, fontSize: 13, lineHeight: 19 }}>이전 파일은 지우지 않고 보존했어요. 더보기 → 백업에서 확인하거나, 가지고 있는 백업(JSON)으로 복원할 수 있어요. (눌러서 닫기)</Text>
         </Pressable>
       ) : null}
+
+      {lastBackup !== undefined && backupDue(lastBackup, txs.length, today) && (
+        <Pressable onPress={() => router.push('/more/backup' as never)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: t.primarySoft, borderRadius: 14, padding: 14, marginBottom: 12 }}>
+          <Ionicons name="cloud-upload-outline" size={20} color={t.primary} />
+          <Text style={{ flex: 1, color: t.primary, fontWeight: '700' }}>{lastBackup ? '백업한 지 30일이 넘었어요' : '아직 백업한 적이 없어요'} · 눌러서 백업</Text>
+          <Ionicons name="chevron-forward" size={18} color={t.primary} />
+        </Pressable>
+      )}
 
       {captured > 0 && (
         <Pressable onPress={() => router.push('/more/import?capture=1' as never)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: t.primarySoft, borderRadius: 14, padding: 14, marginBottom: 12 }}>

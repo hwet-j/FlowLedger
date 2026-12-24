@@ -45,6 +45,7 @@ function Shell() {
         <Stack.Screen name="tx/[id]" options={{ title: '내역 수정', presentation: 'modal' }} />
         <Stack.Screen name="insights" options={{ title: '지출 인사이트' }} />
         <Stack.Screen name="more/import" options={{ title: '거래 가져오기' }} />
+        <Stack.Screen name="more/capture" options={{ title: '결제 알림 자동 입력' }} />
         <Stack.Screen name="more/categories" options={{ title: '카테고리 관리' }} />
         <Stack.Screen name="more/budgets" options={{ title: '예산' }} />
         <Stack.Screen name="more/recurring" options={{ title: '고정 거래' }} />

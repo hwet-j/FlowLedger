@@ -44,6 +44,7 @@ jest.mock('../src/store', () => ({ useLedger: () => mockLedger, LedgerProvider: 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), setParams: jest.fn() },
   useLocalSearchParams: () => ({}),
+  useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
   Stack: { Screen: () => null },
   Tabs: Object.assign(() => null, { Screen: () => null }),
 }));

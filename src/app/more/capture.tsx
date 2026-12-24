@@ -61,7 +61,7 @@ export default function CaptureScreen() {
         <Button title="확인하고 저장" icon="checkmark-done-outline" disabled={count === 0} onPress={() => router.push('/more/import?capture=1' as never)} />
       </Card>
 
-      <SectionTitle title="알림을 읽을 앱 (하나·국민 앱을 켜 주세요)" />
+      <SectionTitle title="알림을 읽을 앱 (하나·국민·현대 앱을 켜 주세요)" />
       <Card style={{ gap: 12 }}>
         <TextInput value={query} onChangeText={setQuery} placeholder="앱 이름 검색" placeholderTextColor={t.faint} accessibilityLabel="앱 이름 검색"
           style={{ borderRadius: R.md, padding: 10, color: t.text, backgroundColor: t.input }} />

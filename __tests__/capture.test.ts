@@ -1,4 +1,6 @@
 import { capturesToDrafts, sortApps, type Captured } from '../src/lib/import/capture';
+import { buildPlan } from '../src/lib/import/plan';
+import { cats } from './helpers';
 
 const at = new Date(2026, 11, 24, 12, 34).getTime();
 const c = (id: string, title: string, text: string): Captured => ({ id, pkg: 'bank', title, text, ts: at });
@@ -20,4 +22,15 @@ test('알림마다 한 건씩, 시각·날짜가 없으면 알림 시각을 쓴�
 test('앱 목록: 고른 것, 은행·카드로 보이는 것, 나머지 순', () => {
   const apps = [{ pkg: 'a', label: '갤러리' }, { pkg: 'b', label: '하나원큐' }, { pkg: 'c', label: '시계' }, { pkg: 'd', label: 'KB스타뱅킹' }];
   expect(sortApps(apps, new Set(['c'])).map((a) => a.pkg)).toEqual(['c', 'b', 'd', 'a']);
+});
+
+test('현대카드: 가맹점·금액을 읽고, 법인카드는 기본으로 저장하지 않는다', () => {
+  const r = capturesToDrafts([
+    c('1', '현대카드 승인', '홍*동 12,000원 일시불 12/24 12:34 스타벅스 누적 100,000원'),
+    c('2', '현대카드 법인 승인', '홍*동 30,000원 일시불 12/24 12:40 김밥천국'),
+  ]);
+  expect(r.drafts.map((d) => [d.amount, d.description, d.corporate])).toEqual([[12000, '스타벅스', false], [30000, '김밥천국', true]]);
+  const plan = buildPlan(r.drafts, { accountId: 'acc_main', categories: cats, existing: [] });
+  expect(plan.map((p) => p.action)).toEqual(['import', 'skip']);
+  expect(plan[1].transferLabel).toContain('법인카드');
 });

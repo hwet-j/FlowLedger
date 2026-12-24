@@ -26,7 +26,7 @@ export function capturesToDrafts(items: readonly Captured[]): SmsResult {
   return out;
 }
 
-const SUGGEST = /하나|국민|KB|원큐|페이|Pay|뱅크|은행|카드|토스/i;
+const SUGGEST = /하나|국민|KB|현대|원큐|페이|Pay|뱅크|은행|카드|토스/i;
 /** 앱 고르기 목록: 고른 것 → 은행·카드로 보이는 것 → 나머지, 각각 이름순 */
 export function sortApps<T extends { pkg: string; label: string }>(apps: readonly T[], selected: ReadonlySet<string>): T[] {
   const rank = (a: T) => (selected.has(a.pkg) ? 0 : SUGGEST.test(a.label) ? 1 : 2);

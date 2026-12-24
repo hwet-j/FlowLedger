@@ -72,6 +72,8 @@ export interface Draft {
   date: string; time: string | null; description: string; amount: number; type: DraftType;
   /** 승인취소·환불 */
   refund: boolean; balance: number | null; line: number; raw: string;
+  /** 법인카드 결제 (개인 지출이 아니라서 기본은 건너뜀) */
+  corporate?: boolean;
 }
 export interface RowIssue { line: number; reason: string; raw: string }
 

@@ -48,11 +48,12 @@ export function buildPlan(drafts: Draft[], ctx: PlanContext): PlanRow[] {
     const refundCat = d.refund && ids.has('cat_refund') ? 'cat_refund' : null;
     const category_id = valid ? (c.category_id ?? refundCat ?? fallback(d.type)) : null;
     const transfer = d.type === 'expense' ? transferHint(d.description) : null;
+    const corporate = !!d.corporate;
     const duplicate = dups.has(i);
     return {
-      idx: i, draft: d, action: valid && !duplicate && !transfer ? 'import' : 'skip', category_id,
+      idx: i, draft: d, action: valid && !duplicate && !transfer && !corporate ? 'import' : 'skip', category_id,
       categorySource: c.category_id ? c.source : null, merchant: d.description.trim() ? d.description.trim().slice(0, 80) : null,
-      ref: refs[i], duplicate, transfer, transferLabel: transfer ? TRANSFER_LABEL[transfer] : null,
+      ref: refs[i], duplicate, transfer, transferLabel: corporate ? '법인카드 (개인 지출이 아니면 그대로 두세요)' : transfer ? TRANSFER_LABEL[transfer] : null,
     };
   });
 }

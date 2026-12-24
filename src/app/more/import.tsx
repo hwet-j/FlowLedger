@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,6 +10,8 @@ import { CategoryPicker } from '../../components/CategoryPicker';
 import { Button, Card, Chip, Empty, SectionTitle } from '../../components/ui';
 import { getDb } from '../../db';
 import { loadBatches, loadLearned, saveImport, undoImport } from '../../db/insightsRepo';
+import { capture } from '../../lib/capture';
+import { capturesToDrafts } from '../../lib/import/capture';
 import { describeMapping, guessMapping, type Field, type Mapping } from '../../lib/import/columns';
 import { parseDelimited } from '../../lib/import/delimited';
 import { buildPlan, categoryLabel, learnableChoices, summarizePlan, toImportRows, type PlanRow } from '../../lib/import/plan';
@@ -29,7 +32,11 @@ const FIELDS: Field[] = ['date', 'time', 'desc', 'withdraw', 'deposit', 'amount'
 export default function ImportScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { accounts, categories, txs, refresh, showNotice } = useLedger();
+  const { ready, accounts, categories, txs, refresh, showNotice } = useLedger();
+  const fromCapture = useLocalSearchParams<{ capture?: string }>().capture === '1';
+  // 미리보기에 올린 알림 id. 저장하면 지운다
+  const captureIds = useRef<string[]>([]);
+  const captureLoaded = useRef(false);
   const active = accounts.filter((a) => !a.archived);
   const [step, setStep] = useState<Step>('source');
   const [source, setSource] = useState<Source>('csv');
@@ -58,6 +65,18 @@ export default function ImportScreen() {
     const plan = buildPlan(ds, { accountId, categories, existing: txs, learned });
     setDrafts(ds); setIssues(is); setRows(plan); setOriginal(plan); setFilter('all'); setStep('preview');
   }, [accountId, categories, txs]);
+
+  useEffect(() => {
+    if (!fromCapture || !capture || !ready || captureLoaded.current) return;
+    captureLoaded.current = true;
+    capture.getPending().then(async (items) => {
+      const r = capturesToDrafts(items);
+      if (items.length === 0) return;
+      captureIds.current = items.map((c) => c.id);
+      setSource('sms'); setFileName('결제 알림');
+      await startPlan(r.drafts, r.issues);
+    }).catch((e) => Alert.alert('알림을 읽지 못했어요', e instanceof Error ? e.message : String(e)));
+  }, [fromCapture, ready, startPlan]);
 
   const pickFile = async () => {
     try {
@@ -112,6 +131,12 @@ export default function ImportScreen() {
         source, label: fileName ?? (source === 'sms' ? '문자 붙여넣기' : null), account_id: accountId,
         rows: toImportRows(rows, accountId), learn: learnableChoices(rows, original),
       });
+      // 읽지 못한 알림은 남겨 두고, 미리보기에 올라온 것만 비운다
+      if (captureIds.current.length) {
+        const failed = new Set(issues.map((x) => captureIds.current[x.line - 1]));
+        await capture?.remove(captureIds.current.filter((id) => !failed.has(id))).catch(() => {});
+        captureIds.current = [];
+      }
       await refresh();
       loadRecent();
       setStep('source'); setPasted(''); setTable([]); setRows([]); setDrafts([]);

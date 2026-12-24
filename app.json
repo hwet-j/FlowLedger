@@ -7,8 +7,10 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
-    "ios": { "supportsTablet": false, "bundleIdentifier": "com.hwetj.flowledger" },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.hwetj.flowledger"
+    },
     "android": {
       "package": "com.hwetj.flowledger",
       "adaptiveIcon": {
@@ -21,10 +23,37 @@
     },
     "plugins": [
       "expo-router",
-      ["expo-local-authentication", { "faceIDPermission": "앱 잠금 해제에 사용해요" }],
-      ["expo-notifications", { "color": "#0F766E", "icon": "./assets/notification-icon.png" }],
-      ["expo-image-picker", { "photosPermission": "영수증 사진을 고를 때 사용해요", "cameraPermission": "영수증을 촬영할 때 사용해요", "microphonePermission": false }],
-      ["expo-splash-screen", { "backgroundColor": "#0F766E", "image": "./assets/splash-icon.png", "imageWidth": 200 }]
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "앱 잠금 해제에 사용해요"
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0F766E",
+          "icon": "./assets/notification-icon.png"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "영수증 사진을 고를 때 사용해요",
+          "cameraPermission": "영수증을 촬영할 때 사용해요",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0F766E",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200
+        }
+      ],
+      "expo-sharing",
+      "expo-status-bar"
     ]
   }
 }

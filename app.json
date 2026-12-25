@@ -53,7 +53,32 @@
         }
       ],
       "expo-sharing",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "./plugins/withShortcuts",
+        {
+          "shortcuts": [
+            {
+              "id": "expense",
+              "label": "지출 입력",
+              "url": "flowledger:///add?type=expense",
+              "icon": "add"
+            },
+            {
+              "id": "income",
+              "label": "수입 입력",
+              "url": "flowledger:///add?type=income",
+              "icon": "add"
+            },
+            {
+              "id": "list",
+              "label": "내역",
+              "url": "flowledger:///list",
+              "icon": "list"
+            }
+          ]
+        }
+      ]
     ]
   }
 }

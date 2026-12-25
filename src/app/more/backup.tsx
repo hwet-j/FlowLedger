@@ -7,7 +7,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getDb } from '../../db';
 import { loadExtras } from '../../db/insightsRepo';
 import { kvSet, restoreAll, wipeAll } from '../../db/repo';
+import { AutoBackupCard } from '../../components/AutoBackupCard';
 import { Button, Card, SectionTitle } from '../../components/ui';
+import { autoBackup, autoStore } from '../../lib/autoBackupRun';
 import { makeBackup, parseBackup } from '../../lib/backup';
 import { itemsToCsv, toCsv } from '../../lib/csv';
 import { ymd } from '../../lib/dates';
@@ -80,6 +82,7 @@ export default function BackupScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 40 }}>
+      <AutoBackupCard store={autoStore} save={() => autoBackup(true)} note="영수증 사진도 담겨요. 금융 내역이 들어 있으니 남과 공유하는 폴더는 피하세요." />
       <Card style={{ gap: 10 }}>
         <Text style={{ fontWeight: '800', fontSize: 16, color: t.text }}>백업 (JSON)</Text>
         <Text style={{ color: t.sub, lineHeight: 19 }}>모든 내역·품목·카테고리·예산·정기 거래를 파일 하나로 내보내요. 다른 폰으로 옮기거나 안전하게 보관할 때 쓰세요.</Text>

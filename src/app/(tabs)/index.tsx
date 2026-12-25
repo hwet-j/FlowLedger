@@ -9,6 +9,8 @@ import { TopSpend } from '../../components/TopSpend';
 import { Bar, Card, Chip, Empty, SectionTitle } from '../../components/ui';
 import { getDb } from '../../db';
 import { kvGet } from '../../db/repo';
+import { AutoBackupWarning } from '../../components/AutoBackupRunner';
+import { autoStore } from '../../lib/autoBackupRun';
 import { backupDue } from '../../lib/backupDue';
 import { capture } from '../../lib/capture';
 import { monthKey, todayStr } from '../../lib/dates';
@@ -46,6 +48,7 @@ export default function Home() {
         </Pressable>
       ) : null}
 
+      <AutoBackupWarning store={autoStore} onPress={() => router.push('/more/backup' as never)} />
       {lastBackup !== undefined && backupDue(lastBackup, txs.length, today) && (
         <Pressable onPress={() => router.push('/more/backup' as never)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: t.primarySoft, borderRadius: 14, padding: 14, marginBottom: 12 }}>
           <Ionicons name="cloud-upload-outline" size={20} color={t.primary} />

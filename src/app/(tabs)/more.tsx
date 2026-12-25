@@ -19,6 +19,7 @@ export default function More() {
       <Text style={{ fontSize: 28, fontWeight: '800', color: t.text }}>더보기</Text>
       <Card>
         <Row icon="download" label="거래 가져오기" sub="은행·카드 내역(CSV) · 승인/입출금 문자 붙여넣기" onPress={go('/more/import')} />
+        <Row icon="notifications" label="결제 알림 자동 입력" sub="하나·국민 등 고른 앱의 알림을 모아 확인 후 저장" onPress={go('/more/capture')} />
         <Row icon="analytics" label="지출 인사이트" sub="어디에 가장 많이 쓰는지 · 새는 돈 · 정기 결제" onPress={go('/insights')} />
         <Row icon="receipt" label="구매 내역" sub="영수증 품목 검색 · 누적 금액 · 최근 구입가 · 가격 추이" onPress={go('/more/purchases')} />
         <Row icon="pricetags" label="카테고리 관리" sub="추가·이름·색·소분류" onPress={go('/more/categories')} />

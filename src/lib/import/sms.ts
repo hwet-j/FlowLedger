@@ -52,7 +52,7 @@ function pickKind(msg: string): Kind | null {
   return null;
 }
 
-const NOISE_WORDS = /(?:\[[^\]]*\]|\([^)]*\)|(?:국민|신한|삼성|현대|롯데|하나|우리|비씨|BC|NH|농협|씨티|카카오|토스|케이|K)\s*(?:은행|카드|뱅크|페이)?(?:\w{0,2})?|승인취소|승인|결제취소|결제|출금|입금|사용|취소|환불|일시불|할부\s*\d*\s*(?:개월)?|체크카드|체크|이체|자동이체|잔액|누적|한도|[\d,]+\s*원|\d{1,2}[/.]\d{1,2}|\d{1,2}:\d{2}(?::\d{2})?|20\d{2}[-./]\d{1,2}[-./]\d{1,2}|\d{1,2}월\s*\d{1,2}일|\d{3,}\*+\d*|\d{4}|[가-힣A-Za-z]\*[가-힣A-Za-z*]*|\*+)/gi;
+const NOISE_WORDS = /(?:\[[^\]]*\]|\([^)]*\)|(?:국민|신한|삼성|현대|롯데|하나|우리|법인|비씨|BC|NH|농협|씨티|카카오|토스|케이|K)\s*(?:은행|카드|뱅크|페이)?(?:\w{0,2})?|승인취소|승인|결제취소|결제|출금|입금|사용|취소|환불|일시불|할부\s*\d*\s*(?:개월)?|체크카드|체크|이체|자동이체|잔액|누적|한도|[\d,]+\s*원|\d{1,2}[/.]\d{1,2}|\d{1,2}:\d{2}(?::\d{2})?|20\d{2}[-./]\d{1,2}[-./]\d{1,2}|\d{1,2}월\s*\d{1,2}일|\d{3,}\*+\d*|\d{4}|[가-힣A-Za-z]\*[가-힣A-Za-z*]*|\*+)/gi;
 
 /** 가맹점/내용: 시각 뒤(카드) 또는 금액 뒤(계좌)의 글에서 알려진 잡음 단어를 걷어낸다 */
 function pickDescription(msg: string, amount: { index: number; end: number }, timeEnd: number): string {
@@ -83,7 +83,7 @@ export function parseSms(text: string, now: Date = new Date()): SmsResult {
     const description = pickDescription(msg, amt, timeEnd);
     drafts.push({
       date, time, description, amount: amt.amount, type: kind === 'expense' ? 'expense' : 'income', refund: kind === 'refund',
-      balance: null, line, raw: explicit ? msg : `${msg}  (날짜가 없어 오늘로 처리)`,
+      balance: null, line, corporate: /법인/.test(msg), raw: explicit ? msg : `${msg}  (날짜가 없어 오늘로 처리)`,
     });
   });
   return { drafts, issues };

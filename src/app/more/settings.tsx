@@ -1,10 +1,11 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as Notifications from 'expo-notifications';
-import React from 'react';
-import { Alert, ScrollView, Switch, Text } from 'react-native';
+import React, { useState } from 'react';
+import { Alert, Linking, ScrollView, Switch, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Card, Row } from '../../components/ui';
+import { RELEASES_PAGE, fetchLatestApk, hasNewer, ownBuildNumber, type LatestApk } from '../../lib/update';
 import { useLedger } from '../../store';
 import { useTheme } from '../../theme';
 
@@ -12,6 +13,8 @@ export default function SettingsScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { settings, setSetting } = useLedger();
+  const [upd, setUpd] = useState<LatestApk | null>(null);
+  const [updFail, setUpdFail] = useState(false);
 
   const toggleLock = async (on: boolean) => {
     if (!on) { await setSetting('appLock', false); return; }
@@ -49,6 +52,17 @@ export default function SettingsScreen() {
       <Card>
         <Row icon="home" label="월세 입금 자동 반영" sub="LeaseLog 에 저장한 월세 입금(최근 3개월)을 수입으로 자동 기록해요. 이미 반영한 건은 다시 넣지 않아요" right={<Switch value={settings.rentSync} onValueChange={(on) => void setSetting('rentSync', on)} trackColor={{ true: t.primary }} />} last />
       </Card>
+      <Card>
+        <Row icon="phone-portrait" label="📲 앱 업데이트" sub={ownBuildNumber() > 0 ? `설치된 빌드 #${ownBuildNumber()}` : '설치된 빌드 번호를 알 수 없어요(개발 빌드)'} />
+        <Row icon="refresh" label="새 버전 확인"
+          sub={updFail ? '확인하지 못했어요. 네트워크를 확인해 주세요.' : upd ? (hasNewer(ownBuildNumber(), upd) ? `새 버전이 있어요 · 빌드 #${upd.n}` : `최신 빌드 #${upd.n}${ownBuildNumber() >= upd.n ? ' — 최신 버전이에요' : ''}`) : '눌러서 확인해요'}
+          onPress={async () => { setUpdFail(false); const l = await fetchLatestApk(); if (l) setUpd(l); else setUpdFail(true); }} />
+        <Row icon="download" label="⬇️ 최신 APK 받기" last
+          onPress={() => void Linking.openURL(upd?.apkUrl ?? upd?.page ?? RELEASES_PAGE).catch(() => Alert.alert('열 수 없어요', '브라우저에서 GitHub 릴리스 페이지를 열어 주세요.'))} />
+      </Card>
+      <Text style={{ color: t.sub, lineHeight: 19, paddingHorizontal: 4 }}>
+        받은 APK 를 열어 설치하면 데이터는 그대로 유지돼요. 처음엔 설정에서 브라우저의 출처를 알 수 없는 앱 설치를 허용해야 해요.
+      </Text>
     </ScrollView>
   );
 }

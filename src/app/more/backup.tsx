@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getDb } from '../../db';
 import { loadExtras } from '../../db/insightsRepo';
-import { restoreAll, wipeAll } from '../../db/repo';
+import { kvSet, restoreAll, wipeAll } from '../../db/repo';
 import { Button, Card, SectionTitle } from '../../components/ui';
 import { makeBackup, parseBackup } from '../../lib/backup';
 import { itemsToCsv, toCsv } from '../../lib/csv';
@@ -54,6 +54,7 @@ export default function BackupScreen() {
       setProgress('');
     }
     await shareText(`flowledger-backup-${today}.json`, makeBackup({ accounts, categories, transactions: txs, budgets, recurring, rules, templates, goals, items, ...extras, ...(receipts ? { receipts } : {}) }), 'application/json');
+    await kvSet(await getDb(), 'last_backup', today);
     if (skipped > 0) Alert.alert('일부 사진은 담지 못했어요', `${skipped}장은 파일이 없거나 너무 커서 백업에서 빠졌어요.`);
   });
   const exportItemsCsv = () => run(() => shareText(`flowledger-items-${today}.csv`, itemsToCsv(txs, items, categories), 'text/csv'));

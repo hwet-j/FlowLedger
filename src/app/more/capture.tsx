@@ -41,6 +41,16 @@ export default function CaptureScreen() {
     setAllowed(next);
   };
 
+  // 이미 기록한 내역이거나 읽지 못하는 알림은 저장할 게 없어서 계속 쌓여 있게 된다
+  const clearAll = () => Alert.alert('쌓인 알림을 모두 비울까요?', '아직 저장하지 않은 내역도 사라져요. 이미 저장한 거래는 그대로예요.', [
+    { text: '취소', style: 'cancel' },
+    { text: '비우기', style: 'destructive', onPress: async () => {
+      try { await capture?.remove((await capture.getPending()).map((c) => c.id)); }
+      catch (e) { Alert.alert('비우지 못했어요', e instanceof Error ? e.message : String(e)); }
+      reload();
+    } },
+  ]);
+
   if (!capture) return <View style={{ padding: 16 }}><Text style={{ color: t.sub }}>이 기기에서는 쓸 수 없어요 (안드로이드 전용).</Text></View>;
 
   return (
@@ -59,6 +69,7 @@ export default function CaptureScreen() {
       <Card style={{ gap: 10 }}>
         <Text style={{ color: t.text }}>{count > 0 ? `${count}건이 쌓여 있어요` : '아직 없어요'}</Text>
         <Button title="확인하고 저장" icon="checkmark-done-outline" disabled={count === 0} onPress={() => router.push('/more/import?capture=1' as never)} />
+        {count > 0 && <Button title="모두 비우기" kind="soft" icon="trash-outline" onPress={clearAll} />}
       </Card>
 
       <SectionTitle title="알림을 읽을 앱 (하나·국민·현대 앱을 켜 주세요)" />

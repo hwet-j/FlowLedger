@@ -156,6 +156,7 @@ export function TxForm({ edit, init }: { edit?: Tx; init?: FormInit }) {
       };
       const items = itemMode ? itemInputs : [];
       await mutate(async (db) => { if (edit) await updateTx(db, edit.id, input, items); else await insertTx(db, input, undefined, items); });
+      if (edit?.receipt_uri && edit.receipt_uri !== receipt) deletePhoto(edit.receipt_uri);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       if (again && !edit) {
         setAmountText(''); setMerchant(''); setMemo(''); setTags(''); setTime(null); setCategoryId(null); setRows([]); setReceipt(null);
@@ -182,6 +183,10 @@ export function TxForm({ edit, init }: { edit?: Tx; init?: FormInit }) {
     ]);
   };
 
+  const deletePhoto = (uri: string) => { try { new File(uri).delete(); } catch { /* 이미 없으면 무시 */ } };
+  /** 화면에서 뺀 사진. 이미 저장된 거래의 사진은 저장할 때 지운다 (그냥 나가면 사진이 그대로 남아 있어야 한다) */
+  const dropPhoto = (uri: string | null) => { if (uri && uri !== edit?.receipt_uri) deletePhoto(uri); };
+
   const attach = async (from: 'camera' | 'library') => {
     try {
       const perm = from === 'camera' ? await ImagePicker.requestCameraPermissionsAsync() : { granted: true };
@@ -201,16 +206,16 @@ export function TxForm({ edit, init }: { edit?: Tx; init?: FormInit }) {
       const dir = new Directory(Paths.document, 'receipts');
       dir.create({ idempotent: true, intermediates: true });
       const dest = new File(dir, `${uid()}.jpg`);
-      new File(src).copy(dest);
+      await new File(src).copy(dest); // 끝나기 전에 아래에서 원본을 지우면 사진이 사라진다
       if (tmp) { try { new File(tmp).delete(); } catch { /* 임시 파일 */ } }
-      if (receipt) { try { new File(receipt).delete(); } catch { /* 이미 없으면 무시 */ } }
+      dropPhoto(receipt);
       setReceipt(dest.uri);
     } catch (e) {
       Alert.alert('사진을 가져오지 못했어요', e instanceof Error ? e.message : String(e));
     }
   };
   const removeReceipt = () => {
-    if (receipt) { try { new File(receipt).delete(); } catch { /* 이미 없으면 무시 */ } }
+    dropPhoto(receipt);
     setReceipt(null);
   };
 
@@ -400,7 +405,7 @@ export function TxForm({ edit, init }: { edit?: Tx; init?: FormInit }) {
             </View>
           )}
           <Text style={{ fontSize: 12, color: t.faint, lineHeight: 17, marginLeft: 4 }}>
-            이 앱은 영수증을 자동으로 읽지 않아요. 비서 앱에 영수증 사진을 보여 주면 품목째 기록해 줘요. 사진은 이 기기에만 보관되고 백업 파일에는 포함되지 않아요.
+            이 앱은 영수증을 자동으로 읽지 않아요. 비서 앱에 영수증 사진을 보여 주면 품목째 기록해 줘요. 사진은 이 기기에만 보관돼요. 백업할 때 사진 포함을 켜면 함께 담겨요.
           </Text>
         </View>
 

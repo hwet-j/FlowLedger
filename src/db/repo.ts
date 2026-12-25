@@ -124,14 +124,14 @@ export async function saveCategory(db: SQLiteDatabase, c: Partial<Category> & Pi
 
 /** 사용 중이면 보관(숨김), 아니면 삭제 */
 export async function removeCategory(db: SQLiteDatabase, id: string): Promise<'deleted' | 'archived'> {
-  const used = await db.getFirstAsync(
-    'SELECT 1 FROM transactions WHERE category_id=? OR category_id IN (SELECT id FROM categories WHERE parent_id=?) LIMIT 1', id, id);
-  const usedR = await db.getFirstAsync('SELECT 1 FROM recurring WHERE category_id=? LIMIT 1', id);
-  if (used || usedR) {
+  const mine = 'category_id IN (SELECT id FROM categories WHERE id=? OR parent_id=?)';
+  let used = false;
+  for (const t of ['transactions', 'transaction_items', 'recurring', 'templates']) used ||= !!(await db.getFirstAsync(`SELECT 1 FROM ${t} WHERE ${mine} LIMIT 1`, id, id));
+  if (used) {
     await db.runAsync('UPDATE categories SET archived=1 WHERE id=? OR parent_id=?', id, id);
     return 'archived';
   }
-  await db.runAsync('DELETE FROM budgets WHERE category_id=? OR category_id IN (SELECT id FROM categories WHERE parent_id=?)', id, id);
+  for (const t of ['budgets', 'merchant_categories']) await db.runAsync(`DELETE FROM ${t} WHERE ${mine}`, id, id);
   await db.runAsync('DELETE FROM categories WHERE parent_id=?', id);
   await db.runAsync('DELETE FROM categories WHERE id=?', id);
   return 'deleted';

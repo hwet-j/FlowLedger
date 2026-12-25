@@ -33,7 +33,10 @@ export default function CategoriesScreen() {
   const remove = (c: Category) =>
     Alert.alert(`"${c.name}" 을(를) 삭제할까요?`, '이 카테고리로 기록된 내역이 있으면 삭제 대신 숨겨져요(기존 내역은 유지).', [
       { text: '취소', style: 'cancel' },
-      { text: '삭제', style: 'destructive', onPress: async () => { await mutate((db) => removeCategory(db, c.id)); setForm(null); } },
+      { text: '삭제', style: 'destructive', onPress: async () => {
+        try { await mutate((db) => removeCategory(db, c.id)); setForm(null); }
+        catch (e) { Alert.alert('삭제하지 못했어요', e instanceof Error ? e.message : String(e)); }
+      } },
     ]);
 
   return (

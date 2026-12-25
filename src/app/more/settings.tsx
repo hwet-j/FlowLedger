@@ -15,6 +15,8 @@ export default function SettingsScreen() {
   const { settings, setSetting } = useLedger();
   const [upd, setUpd] = useState<LatestApk | null>(null);
   const [updFail, setUpdFail] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const openApk = (l: LatestApk | null) => void Linking.openURL(l?.apkUrl ?? l?.page ?? RELEASES_PAGE).catch(() => Alert.alert('열 수 없어요', '브라우저에서 GitHub 릴리스 페이지를 열어 주세요.'));
 
   const toggleLock = async (on: boolean) => {
     if (!on) { await setSetting('appLock', false); return; }
@@ -25,6 +27,23 @@ export default function SettingsScreen() {
     }
     const r = await LocalAuthentication.authenticateAsync({ promptMessage: '앱 잠금을 켜려면 인증해 주세요', cancelLabel: '취소' });
     if (r.success) await setSetting('appLock', true);
+  };
+
+  const checkUpdate = async () => {
+    if (checking) return;
+    setChecking(true);
+    setUpdFail(false);
+    const l = await fetchLatestApk();
+    setChecking(false);
+    if (!l) { setUpdFail(true); Alert.alert('확인하지 못했어요', '네트워크를 확인하고 잠시 뒤 다시 눌러 주세요.'); return; }
+    setUpd(l);
+    const own = ownBuildNumber();
+    if (hasNewer(own, l)) {
+      Alert.alert('새 버전이 있어요', `설치된 빌드 #${own} → 최신 빌드 #${l.n}`, [
+        { text: '나중에', style: 'cancel' },
+        { text: 'APK 받기', onPress: () => openApk(l) },
+      ]);
+    } else Alert.alert(own > 0 ? '최신 버전이에요' : '최신 빌드 번호', own > 0 ? `설치된 빌드 #${own}` : `빌드 #${l.n}`);
   };
 
   const toggleAlerts = async (on: boolean) => {
@@ -55,10 +74,10 @@ export default function SettingsScreen() {
       <Card>
         <Row icon="phone-portrait" label="📲 앱 업데이트" sub={ownBuildNumber() > 0 ? `설치된 빌드 #${ownBuildNumber()}` : '설치된 빌드 번호를 알 수 없어요(개발 빌드)'} />
         <Row icon="refresh" label="새 버전 확인"
-          sub={updFail ? '확인하지 못했어요. 네트워크를 확인해 주세요.' : upd ? (hasNewer(ownBuildNumber(), upd) ? `새 버전이 있어요 · 빌드 #${upd.n}` : `최신 빌드 #${upd.n}${ownBuildNumber() >= upd.n ? ' — 최신 버전이에요' : ''}`) : '눌러서 확인해요'}
-          onPress={async () => { setUpdFail(false); const l = await fetchLatestApk(); if (l) setUpd(l); else setUpdFail(true); }} />
+          sub={checking ? '확인하는 중…' : updFail ? '확인하지 못했어요. 네트워크를 확인해 주세요.' : upd ? (hasNewer(ownBuildNumber(), upd) ? `새 버전이 있어요 · 빌드 #${upd.n}` : `최신 빌드 #${upd.n}${ownBuildNumber() >= upd.n ? ' — 최신 버전이에요' : ''}`) : '눌러서 확인해요'}
+          onPress={() => void checkUpdate()} />
         <Row icon="download" label="⬇️ 최신 APK 받기" last
-          onPress={() => void Linking.openURL(upd?.apkUrl ?? upd?.page ?? RELEASES_PAGE).catch(() => Alert.alert('열 수 없어요', '브라우저에서 GitHub 릴리스 페이지를 열어 주세요.'))} />
+          onPress={() => openApk(upd)} />
       </Card>
       <Text style={{ color: t.sub, lineHeight: 19, paddingHorizontal: 4 }}>
         받은 APK 를 열어 설치하면 데이터는 그대로 유지돼요. 처음엔 설정에서 브라우저의 출처를 알 수 없는 앱 설치를 허용해야 해요.

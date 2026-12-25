@@ -1,6 +1,5 @@
 import * as DocumentPicker from 'expo-document-picker';
-import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
+import { File } from 'expo-file-system';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, ScrollView, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,16 +13,9 @@ import { itemsToCsv, toCsv } from '../../lib/csv';
 import { ymd } from '../../lib/dates';
 import { collectReceipts, pruneReceiptFiles, receiptSizes, writeReceipts } from '../../lib/receiptFiles';
 import { estimateBackupBytes, fmtMB, relinkReceipts } from '../../lib/receipts';
+import { shareText } from '../../lib/shareFile';
 import { useLedger } from '../../store';
 import { useTheme } from '../../theme';
-
-async function shareText(name: string, text: string, mime: string) {
-  const f = new File(Paths.cache, name);
-  f.create({ overwrite: true });
-  f.write(text);
-  if (!(await Sharing.isAvailableAsync())) throw new Error('이 기기에서는 공유할 수 없어요');
-  await Sharing.shareAsync(f.uri, { mimeType: mime, dialogTitle: name });
-}
 
 export default function BackupScreen() {
   const t = useTheme();
@@ -90,7 +82,7 @@ export default function BackupScreen() {
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 40 }}>
       <Card style={{ gap: 10 }}>
         <Text style={{ fontWeight: '800', fontSize: 16, color: t.text }}>백업 (JSON)</Text>
-        <Text style={{ color: t.sub, lineHeight: 19 }}>모든 내역·품목·카테고리·예산·정기 거래를 파일 하나로 내보내요. 다른 폰으로 옮기거나 안전하게 보관할 때 쓰세요. (영수증 사진 파일은 포함되지 않아요)</Text>
+        <Text style={{ color: t.sub, lineHeight: 19 }}>모든 내역·품목·카테고리·예산·정기 거래를 파일 하나로 내보내요. 다른 폰으로 옮기거나 안전하게 보관할 때 쓰세요.</Text>
         {photo.count > 0 && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={{ flex: 1 }}>

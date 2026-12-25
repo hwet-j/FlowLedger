@@ -201,7 +201,7 @@ export function TxForm({ edit, init }: { edit?: Tx; init?: FormInit }) {
       const dir = new Directory(Paths.document, 'receipts');
       dir.create({ idempotent: true, intermediates: true });
       const dest = new File(dir, `${uid()}.jpg`);
-      new File(src).copy(dest);
+      await new File(src).copy(dest); // 끝나기 전에 아래에서 원본을 지우면 사진이 사라진다
       if (tmp) { try { new File(tmp).delete(); } catch { /* 임시 파일 */ } }
       if (receipt) { try { new File(receipt).delete(); } catch { /* 이미 없으면 무시 */ } }
       setReceipt(dest.uri);

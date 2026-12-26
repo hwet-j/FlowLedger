@@ -5,7 +5,9 @@ import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AutoBackupRunner } from '../components/AutoBackupRunner';
 import { LockGate } from '../components/LockGate';
+import { autoBackup } from '../lib/autoBackupRun';
 import { LedgerProvider, useLedger } from '../store';
 import { useTheme } from '../theme';
 
@@ -32,6 +34,12 @@ function NoticeBar() {
       </View>
     </View>
   );
+}
+
+const runAuto = () => autoBackup();
+function AutoBackup() {
+  const { ready, error } = useLedger();
+  return <AutoBackupRunner ready={ready && !error} run={runAuto} />;
 }
 
 function Shell() {
@@ -64,6 +72,7 @@ export default function Root() {
   return (
     <SafeAreaProvider>
       <LedgerProvider>
+        <AutoBackup />
         <LockGate>
           <Shell />
         </LockGate>

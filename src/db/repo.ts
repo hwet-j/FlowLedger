@@ -4,6 +4,7 @@ import type { BackupData } from '../lib/backup';
 import { dueRuns } from '../lib/recurring';
 import { validateItems } from '../lib/items';
 import type { Account, AccountRule, Budget, Category, Goal, ItemInput, Recurring, Template, Tx, TxItem } from '../lib/types';
+import { pickFresh, type RentAdd } from '../lib/rentSync';
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const nowIso = () => new Date().toISOString();
@@ -246,19 +247,21 @@ const RENT_REFS_KEY = 'rent_sync_refs';
  * LeaseLog 입금 자동 반영. 이미 처리한 req_id 는 kv 에 기억해 두어, 사용자가 지운 건이 다시 살아나지 않게 한다.
  * 반환: 새로 들어간 건수
  */
-export async function runRentSync(db: SQLiteDatabase, adds: { ref: string; date: string; amount: number; merchant: string }[]): Promise<number> {
+export async function runRentSync(db: SQLiteDatabase, adds: RentAdd[]): Promise<number> {
   if (!adds.length) return 0;
   let seen: string[] = [];
   try { seen = JSON.parse((await kvGet(db, RENT_REFS_KEY)) ?? '[]'); } catch { seen = []; }
-  const done = new Set(seen);
-  const fresh = adds.filter((a) => !done.has(a.ref));
-  if (!fresh.length) return 0;
+  const next = pickFresh(adds, seen);
+  const fresh = next.fresh;
+  if (!fresh.length) {
+    if (next.seen.length !== seen.length) await kvSet(db, RENT_REFS_KEY, JSON.stringify(next.seen));
+    return 0;
+  }
   const acc = await db.getFirstAsync<{ id: string }>('SELECT id FROM accounts WHERE archived=0 ORDER BY is_default DESC, sort LIMIT 1');
   if (!acc) return 0;
   const cat = await db.getFirstAsync<{ id: string }>("SELECT id FROM categories WHERE id='cat_side' AND archived=0");
   const n = await insertRentAdds(db, fresh, acc.id, cat?.id ?? 'cat_inc_misc');
-  for (const a of fresh) done.add(a.ref);
-  await kvSet(db, RENT_REFS_KEY, JSON.stringify([...done].slice(-1000)));
+  await kvSet(db, RENT_REFS_KEY, JSON.stringify(next.seen));
   return n;
 }
 

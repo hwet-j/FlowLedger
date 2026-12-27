@@ -1,4 +1,4 @@
-import { buildRentAdds, recentOnly, snapshotPayments } from '../src/lib/rentSync';
+import { buildRentAdds, pickFresh, recentOnly, snapshotPayments } from '../src/lib/rentSync';
 
 const REQ = /^[A-Za-z0-9_.:\-]{1,64}$/;
 
@@ -39,4 +39,16 @@ test('최근 3개월 입금만 반영', () => {
     { date: '2026-11-05', building: '', room: '1', amount: 3 },
   ]);
   expect(recentOnly(adds, '2026-11-27').map((a) => a.amount)).toEqual([2, 3]);
+});
+
+test('호실 이름이나 금액을 고쳐도 같은 입금은 다시 들어가지 않는다', () => {
+  const p = { date: '2026-11-05', building: 'A', room: '101', amount: 500000 };
+  // 고유 번호가 없던 때 반영한 기록 → 업데이트 뒤 번호를 배우고 → 이름이 바뀌어도 알아본다
+  const old = pickFresh(buildRentAdds([p]), []);
+  expect(old.fresh).toHaveLength(1);
+  const learned = pickFresh(buildRentAdds([{ ...p, id: 'x1' }]), old.seen);
+  expect(learned.fresh).toHaveLength(0);
+  expect(pickFresh(buildRentAdds([{ ...p, id: 'x1', room: '101호' }]), learned.seen).fresh).toHaveLength(0);
+  expect(pickFresh(buildRentAdds([{ ...p, id: 'x1', amount: 450000 }]), learned.seen).fresh).toHaveLength(0);
+  expect(pickFresh(buildRentAdds([{ ...p, id: 'x1' }, { ...p, id: 'x2' }]), learned.seen).fresh.map((a) => a.id)).toEqual(['x2']);
 });

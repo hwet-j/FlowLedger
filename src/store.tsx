@@ -4,7 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { AppState, Platform } from 'react-native';
 
 import { getDb } from './db';
-import { deleteTx, insertTx, kvGet, kvSet, loadAll, restoreTx, runRecurring, runRentSync, type Snapshot } from './db/repo';
+import { deleteTx, insertTx, kvGet, kvSet, dbVersion, loadAll, restoreTx, runRecurring, runRentSync, type Snapshot } from './db/repo';
 import { balances, resolveAccount } from './lib/accounts';
 import { readLeaselogSnapshot } from './lib/leaselog';
 import { fmtNum } from './lib/money';
@@ -13,6 +13,7 @@ import { monthKey, todayStr } from './lib/dates';
 import { MISC_EXPENSE_ID, MISC_INCOME_ID } from './lib/seed';
 import { alertsDue, budgetStatus } from './lib/stats';
 import { groupItems } from './lib/items';
+import { reuseTables } from './lib/reuse';
 import type { Account, Category, Template, Tx, TxItem } from './lib/types';
 
 export interface Settings { appLock: boolean; budgetAlerts: boolean; rentSync: boolean }
@@ -43,7 +44,6 @@ interface Ctx extends Snapshot {
   removeTx(t: Tx): Promise<void>;
   /** 즐겨찾기 템플릿으로 오늘 날짜에 바로 기록 + 되돌리기 */
   quickRecord(tpl: Template): Promise<void>;
-  notice: Notice | null;
   showNotice(n: Notice): void;
   clearNotice(): void;
 }
@@ -52,6 +52,9 @@ const EMPTY: Snapshot = { accounts: [], categories: [], txs: [], budgets: [], re
 const DEFAULT_SETTINGS: Settings = { appLock: false, budgetAlerts: true, rentSync: true };
 const C = createContext<Ctx>(null as never);
 export const useLedger = () => useContext(C);
+/** 안내 바는 따로 둔다. 안내가 뜨고 사라질 때 모든 화면이 다시 그려지지 않게 한다 */
+const N = createContext<Notice | null>(null);
+export const useNotice = () => useContext(N);
 
 export function LedgerProvider({ children }: { children: React.ReactNode }) {
   const [snap, setSnap] = useState<Snapshot>(EMPTY);
@@ -64,10 +67,19 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const refresh = useCallback(async () => {
-    const db = await getDb();
-    setSnap(await loadAll(db));
+  const loaded = useRef({ day: '', version: -1 });
+  /** 마지막으로 읽은 뒤 바뀐 것이 있을 때만 다시 읽는다. 날짜가 바뀌면 '오늘'에 맞춘 계산도 새로 하도록 모두 새 값으로 둔다 */
+  const reload = useCallback(async (db: SQLiteDatabase) => {
+    const day = todayStr();
+    const version = await dbVersion(db);
+    const last = loaded.current;
+    if (last.day === day && last.version === version) return;
+    const next = await loadAll(db);
+    loaded.current = { day, version };
+    setSnap((prev) => (last.day === day ? reuseTables(prev, next) : next));
   }, []);
+
+  const refresh = useCallback(async () => reload(await getDb()), [reload]);
 
   /** LeaseLog 에 저장된 월세 입금을 수입으로 자동 반영 (설정에서 끌 수 있음, LeaseLog 가 없거나 응답이 없으면 조용히 건너뜀) */
   const syncRent = useCallback(async () => {
@@ -79,10 +91,10 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
       const r = await runRentSync(db, recentOnly(buildRentAdds(snapshotPayments(snapRent)), todayStr()));
       if (r > 0) {
         setRentCreated((c) => c + r);
-        setSnap(await loadAll(db));
+        await reload(db);
       }
     } catch { /* 월세 반영 실패가 가계부를 막지 않게 */ }
-  }, []);
+  }, [reload]);
 
   const sync = useCallback(async () => {
     try {
@@ -90,12 +102,9 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
       if (db.recovered) setRecovered((r) => r ?? db.recovered);
       const n = await runRecurring(db, todayStr());
       if (n > 0) setRecurringCreated((c) => c + n);
-      setSnap(await loadAll(db));
-      setSettings({
-        appLock: (await kvGet(db, 'app_lock')) === '1',
-        budgetAlerts: (await kvGet(db, 'budget_alerts')) !== '0',
-        rentSync: (await kvGet(db, 'rent_sync')) !== '0',
-      });
+      const [lock, alerts, rent] = await Promise.all([kvGet(db, 'app_lock'), kvGet(db, 'budget_alerts'), kvGet(db, 'rent_sync'), reload(db)]);
+      const next: Settings = { appLock: lock === '1', budgetAlerts: alerts !== '0', rentSync: rent !== '0' };
+      setSettings((s) => (s.appLock === next.appLock && s.budgetAlerts === next.budgetAlerts && s.rentSync === next.rentSync ? s : next));
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -104,7 +113,7 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
     }
     // 월세 반영은 화면을 띄운 뒤에 따로 한다: LeaseLog 가 느리거나 멈춰도 앱 시작(잠금 화면)을 막지 않게
     void syncRent();
-  }, [syncRent]);
+  }, [syncRent, reload]);
 
   useEffect(() => {
     void sync();
@@ -116,9 +125,9 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
   const mutate = useCallback(async <T,>(fn: (db: SQLiteDatabase) => Promise<T>): Promise<T> => {
     const db = await getDb();
     const r = await fn(db);
-    setSnap(await loadAll(db));
+    await reload(db);
     return r;
-  }, []);
+  }, [reload]);
 
   const setSetting = useCallback(async <K extends keyof Settings>(key: K, value: Settings[K]) => {
     const db = await getDb();
@@ -192,17 +201,18 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
     return () => { cancelled = true; };
   }, [ready, settings.budgetAlerts, snap.budgets, snap.txs, snap.categories, snap.items]);
 
+  const bal = useMemo(() => balances(snap.accounts, snap.txs), [snap.accounts, snap.txs]);
+  const accountById = useMemo(() => new Map(snap.accounts.map((a) => [a.id, a])), [snap.accounts]);
+  const itemsByTx = useMemo(() => groupItems(snap.items), [snap.items]);
+  const catById = useMemo(() => new Map(snap.categories.map((c) => [c.id, c])), [snap.categories]);
   const value = useMemo<Ctx>(() => ({
     ...snap, ready, error, settings, setSetting,
-    balances: balances(snap.accounts, snap.txs),
-    accountById: new Map(snap.accounts.map((a) => [a.id, a])),
-    itemsByTx: groupItems(snap.items),
-    catById: new Map(snap.categories.map((c) => [c.id, c])),
+    balances: bal, accountById, itemsByTx, catById,
     recurringCreated, dismissRecurring: () => setRecurringCreated(0),
     rentCreated, dismissRent: () => setRentCreated(0),
     recovered, dismissRecovered: () => setRecovered(null),
-    mutate, refresh, removeTx, quickRecord, notice, showNotice, clearNotice,
-  }), [snap, ready, error, settings, setSetting, recurringCreated, rentCreated, recovered, mutate, refresh, removeTx, quickRecord, notice, showNotice, clearNotice]);
+    mutate, refresh, removeTx, quickRecord, showNotice, clearNotice,
+  }), [snap, bal, accountById, itemsByTx, catById, ready, error, settings, setSetting, recurringCreated, rentCreated, recovered, mutate, refresh, removeTx, quickRecord, showNotice, clearNotice]);
 
-  return <C.Provider value={value}>{children}</C.Provider>;
+  return <C.Provider value={value}><N.Provider value={notice}>{children}</N.Provider></C.Provider>;
 }

@@ -21,6 +21,11 @@ export interface Snapshot {
   items: TxItem[];
 }
 
+/** 이 연결에서 지금까지 바뀐 행 수. 앱과 비서 제공자가 연결 하나를 함께 쓰므로, 그대로면 다시 읽을 것이 없다 */
+export async function dbVersion(db: SQLiteDatabase): Promise<number> {
+  return (await db.getFirstAsync<{ n: number }>('SELECT total_changes() AS n'))?.n ?? 0;
+}
+
 export async function loadAll(db: SQLiteDatabase): Promise<Snapshot> {
   const [accounts, categories, txs, budgets, recurring, rules, templates, goals, items] = await Promise.all([
     db.getAllAsync<Account>('SELECT * FROM accounts ORDER BY sort, created_at'),

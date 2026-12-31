@@ -1,10 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { catStyle, TxRow } from '../../components/TxRow';
+import { useWhileFocused } from '../../components/useWhileFocused';
 import { TopSpend } from '../../components/TopSpend';
 import { Bar, Card, Chip, Empty, SectionTitle } from '../../components/ui';
 import { getDb } from '../../db';
@@ -23,7 +24,7 @@ import { useTheme } from '../../theme';
 export default function Home() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { ready, error, recovered, dismissRecovered, categories, txs, budgets, balances, catById, recurringCreated, dismissRecurring, rentCreated, dismissRent, templates, goals, quickRecord, itemsByTx } = useLedger();
+  const { ready, error, recovered, dismissRecovered, categories, txs, budgets, balances, catById, recurringCreated, dismissRecurring, rentCreated, dismissRent, templates, goals, quickRecord, itemsByTx } = useWhileFocused(useLedger());
   const [captured, setCaptured] = useState(0);
   useFocusEffect(useCallback(() => { capture?.getPending().then((l) => setCaptured(l.length)).catch(() => {}); }, []));
   const [lastBackup, setLastBackup] = useState<string | null | undefined>(undefined);

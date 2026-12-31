@@ -26,7 +26,7 @@ export function purchaseRows(txs: Tx[], items: TxItem[]): PurchaseRow[] {
       unit_price: unitPriceOf(i), amount: i.amount, category_id: i.category_id ?? t.category_id, account_id: t.account_id,
     });
   }
-  return rows.sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name));
+  return rows.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0) || a.name.localeCompare(b.name));
 }
 
 export interface PurchaseFilter { text?: string; from?: string; to?: string; merchant?: string | null; categoryId?: string | null }

@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, SectionList, Text, TextInput, View } from 'react-native';
@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MonthNav } from '../../components/MonthNav';
 import { TxRow } from '../../components/TxRow';
+import { useWhileFocused } from '../../components/useWhileFocused';
 import { Chip, Empty } from '../../components/ui';
 import { fmtDateLabel, isMonth, monthCells, monthKey, monthRange, WEEKDAYS } from '../../lib/dates';
 import { filterTxs, groupByDate, type TxFilter } from '../../lib/filter';
@@ -20,7 +21,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 export default function ListScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { ready, txs, categories, catById } = useLedger();
+  const { ready, txs, categories, catById } = useWhileFocused(useLedger());
   const p = useLocalSearchParams<{ month?: string; category?: string; account?: string; q?: string }>();
   const [month, setMonth] = useState(monthKey(new Date()));
   const [query, setQuery] = useState('');
@@ -58,8 +59,11 @@ export default function ListScreen() {
   const daily = useMemo(() => dailyExpense(rows, month), [rows, month]);
   const dailyIncome = useMemo(() => { const m = new Set<string>(); for (const x of rows) if (x.type === 'income') m.add(x.date); return m; }, [rows]);
   const cells = useMemo(() => monthCells(month), [month]);
-  const income = rows.filter((x) => x.type === 'income').reduce((s, x) => s + x.amount, 0);
-  const expense = rows.filter((x) => x.type === 'expense').reduce((s, x) => s + x.amount, 0);
+  const { income, expense } = useMemo(() => {
+    let i = 0, e = 0;
+    for (const x of rows) if (x.type === 'income') i += x.amount; else if (x.type === 'expense') e += x.amount;
+    return { income: i, expense: e };
+  }, [rows]);
   const filtered = !!(type || accountId || categoryId || query.trim());
   const catLabel = categoryId ? catById.get(categoryId)?.name ?? '카테고리' : null;
   const clear = () => { setType(null); setAccountId(null); setCategoryId(null); setQuery(''); setAllTime(false); router.setParams({ category: '', account: '', q: '' }); };

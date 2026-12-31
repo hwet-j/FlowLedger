@@ -8,7 +8,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { AutoBackupRunner } from '../components/AutoBackupRunner';
 import { LockGate } from '../components/LockGate';
 import { autoBackup } from '../lib/autoBackupRun';
-import { LedgerProvider, useLedger } from '../store';
+import { LedgerProvider, useLedger, useNotice } from '../store';
 import { useTheme } from '../theme';
 
 // 앱이 열려 있을 때도 예산 알림을 보여 준다
@@ -20,7 +20,8 @@ Notifications.setNotificationHandler({
 function NoticeBar() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { notice, clearNotice } = useLedger();
+  const notice = useNotice();
+  const { clearNotice } = useLedger();
   if (!notice) return null;
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 84 }}>

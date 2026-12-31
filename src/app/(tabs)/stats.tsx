@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Donut, TrendBars, WeekdayBars } from '../../components/Charts';
 import { MonthNav } from '../../components/MonthNav';
 import { catStyle } from '../../components/TxRow';
+import { useWhileFocused } from '../../components/useWhileFocused';
 import { Bar, Button, Card, Chip, Empty, SectionTitle } from '../../components/ui';
 import { monthKey, WEEKDAYS } from '../../lib/dates';
 import { fmtNum, fmtWon } from '../../lib/money';
@@ -17,7 +18,7 @@ import { useTheme } from '../../theme';
 export default function StatsScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { txs, categories, catById, budgets, itemsByTx } = useLedger();
+  const { txs, categories, catById, budgets, itemsByTx } = useWhileFocused(useLedger());
   const p = useLocalSearchParams<{ month?: string }>();
   const [period, setPeriod] = useState(monthKey(new Date()));
   // 딥링크 flowledger://stats?month=YYYY-MM (또는 YYYY)

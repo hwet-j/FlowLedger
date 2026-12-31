@@ -42,6 +42,7 @@ const mockLedger = {
 
 jest.mock('../src/store', () => ({ useLedger: () => mockLedger, LedgerProvider: ({ children }: { children: React.ReactNode }) => children }));
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   router: { push: jest.fn(), back: jest.fn(), setParams: jest.fn() },
   useLocalSearchParams: () => ({}),
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),

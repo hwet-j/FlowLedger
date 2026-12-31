@@ -15,7 +15,8 @@ export function filterTxs(txs: Tx[], f: TxFilter, cats: Category[]): Tx[] {
   const q = norm(f.query ?? '');
   const digits = (f.query ?? '').replace(/[^\d]/g, '');
   const catIds = f.categoryId ? new Set([f.categoryId, ...cats.filter((c) => c.parent_id === f.categoryId).map((c) => c.id)]) : null;
-  const catName = (id: string | null) => (id ? cats.find((c) => c.id === id)?.name ?? '' : '');
+  const names = q ? new Map(cats.map((c) => [c.id, c.name])) : null;
+  const catName = (id: string | null) => (id ? names?.get(id) ?? '' : '');
   return txs.filter((t) => {
     if (f.type && t.type !== f.type) return false;
     if (f.accountId && t.account_id !== f.accountId && t.to_account_id !== f.accountId) return false;
@@ -33,7 +34,8 @@ export function filterTxs(txs: Tx[], f: TxFilter, cats: Category[]): Tx[] {
 
 /** 날짜(내림차순)별 묶음과 일 합계(수입 +, 지출 −, 이체 제외) */
 export function groupByDate(txs: Tx[]): { date: string; items: Tx[]; net: number }[] {
-  const sorted = [...txs].sort((a, b) => (b.date + (b.time ?? '99:99')).localeCompare(a.date + (a.time ?? '99:99')) || b.created_at.localeCompare(a.created_at));
+  // 날짜·시각은 정해진 자릿수의 글자라 그대로 견준다 (localeCompare 는 기기에서 훨씬 느리다)
+  const sorted = txs.map((t) => ({ t, k: `${t.date}${t.time ?? '99:99'} ${t.created_at}` })).sort((a, b) => (a.k < b.k ? 1 : a.k > b.k ? -1 : 0)).map((x) => x.t);
   const out: { date: string; items: Tx[]; net: number }[] = [];
   for (const t of sorted) {
     let g = out[out.length - 1];

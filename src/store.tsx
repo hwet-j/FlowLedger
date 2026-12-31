@@ -59,6 +59,8 @@ export const useNotice = () => useContext(N);
 export function LedgerProvider({ children }: { children: React.ReactNode }) {
   const [snap, setSnap] = useState<Snapshot>(EMPTY);
   const [ready, setReady] = useState(false);
+  /** 앱으로 돌아온 횟수. 데이터가 그대로여도 그 사이 알림 권한을 허용했을 수 있으니 예산 알림은 다시 확인한다 */
+  const [woke, setWoke] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [recurringCreated, setRecurringCreated] = useState(0);
   const [rentCreated, setRentCreated] = useState(0);
@@ -110,6 +112,7 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setReady(true);
+      setWoke((n) => n + 1);
     }
     // 월세 반영은 화면을 띄운 뒤에 따로 한다: LeaseLog 가 느리거나 멈춰도 앱 시작(잠금 화면)을 막지 않게
     void syncRent();
@@ -186,7 +189,7 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
         if (!fresh.length || cancelled) return;
         const perm = await Notifications.getPermissionsAsync();
         // 알림 권한이 없어도 "보냈다"고 기록하지 않는다(권한을 켠 뒤에 다시 시도)
-        if (!perm.granted) return;
+        if (!perm.granted || cancelled) return;
         for (const a of fresh) {
           await Notifications.scheduleNotificationAsync({ content: { title: a.title, body: a.body, data: { type: 'budget' } }, trigger: null });
           sent.add(a.key);
@@ -199,7 +202,7 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
       }
     })();
     return () => { cancelled = true; };
-  }, [ready, settings.budgetAlerts, snap.budgets, snap.txs, snap.categories, snap.items]);
+  }, [ready, settings.budgetAlerts, snap.budgets, snap.txs, snap.categories, snap.items, woke]);
 
   const bal = useMemo(() => balances(snap.accounts, snap.txs), [snap.accounts, snap.txs]);
   const accountById = useMemo(() => new Map(snap.accounts.map((a) => [a.id, a])), [snap.accounts]);
